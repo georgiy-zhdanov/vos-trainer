@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% block title %}Решу ВсОШ.ИИ — портал подготовки к ВсОШ по искусственному интеллекту{% endblock %}
+{% block mainclass %}landing-main{% endblock %}
+
+{% block content %}
+<section class="landing-hero">
+  <div class="landing-left">
+    <div class="landing-logo">РЕШУ<span class="logo-vsosh">ВсОШ</span><span class="logo-ai">.ИИ</span></div>
+    <h1>Готовься к ВсОШ по&nbsp;искусственному интеллекту — как к ЕГЭ, только интереснее</h1>
+    <p class="landing-sub">Образовательный портал в духе «Решу ЕГЭ»: демоварианты, каталог заданий
+      по темам, тренажёр и личная статистика. Загружайте свои варианты папкой или PDF —
+      портал сам соберёт из них тренировку.</p>
+
+    <div class="landing-features">
+      <div class="lf-card"><div class="lf-emoji">🗂</div><div><b>Демоварианты</b><br>
+        <span>Вариант загружается папкой: task-1.txt, answers.json, files/ — или одним PDF.</span></div></div>
+      <div class="lf-card"><div class="lf-emoji">🎯</div><div><b>Тренажёр</b><br>
+        <span>Задания по модулям: отвечайте, получайте проверку и возвращайтесь к слабым темам.</span></div></div>
+      <div class="lf-card"><div class="lf-emoji">📊</div><div><b>Статистика</b><br>
+        <span>Прогресс по вариантам и темам — видно, что уже решается уверенно.</span></div></div>
+      <div class="lf-card"><div class="lf-emoji">🤖</div><div><b>Без ответов — не беда</b><br>
+        <span>Если в варианте нет ответов, портал предложит проверить решение через ИИ-сервисы.</span></div></div>
+    </div>
+
+    <div class="landing-stats">
+      <div class="ls-item"><b>{{ counts.variants }}</b><span>{{ plural(counts.variants, "вариант", "варианта", "вариантов") }}</span></div>
+      <div class="ls-item"><b>{{ counts.tasks }}</b><span>{{ plural(counts.tasks, "задание", "задания", "заданий") }}</span></div>
+      <div class="ls-item"><b>{{ counts.modules }}</b><span>{{ plural(counts.modules, "модуль", "модуля", "модулей") }}</span></div>
+      <div class="ls-item"><b>{{ counts.users }}</b><span>{{ plural(counts.users, "ученик", "ученика", "учеников") }}</span></div>
+    </div>
+
+    <div class="landing-format">
+      <div class="lf-title">Папка демоварианта — это просто</div>
+      <pre class="tree">demo-variant/
+├─ task-1.txt          <span class="t-com"># задание № 1</span>
+├─ task-2.txt          <span class="t-com"># задание № 2</span>
+├─ answers.json        <span class="t-com"># {"task-1": "80", "task-2": "2"}</span>
+└─ files/
+   └─ dataset.csv      <span class="t-com"># {"file":"dataset.csv"} в тексте</span></pre>
+    </div>
+  </div>
+
+  <div class="landing-auth">
+    <div class="auth-card">
+      <div class="seg" id="authTabs">
+        <button type="button" class="seg-btn active" data-auth="login">Вход</button>
+        <button type="button" class="seg-btn" data-auth="register">Регистрация</button>
+      </div>
+
+      <form id="loginForm" class="auth-form" autocomplete="on">
+        <label class="f-label" for="loginEmail">Email</label>
+        <input class="inp" id="loginEmail" name="email" type="email" required placeholder="you@example.com">
+        <label class="f-label" for="loginPass">Пароль</label>
+        <input class="inp" id="loginPass" name="password" type="password" required placeholder="••••••">
+        <div class="auth-error" id="loginError"></div>
+        <button class="btn btn-wide" type="submit">Войти</button>
+        <p class="auth-note">Доступ к материалам портала открыт только зарегистрированным пользователям.</p>
+      </form>
+
+      <form id="registerForm" class="auth-form" autocomplete="on" hidden>
+        <label class="f-label" for="regName">Имя</label>
+        <input class="inp" id="regName" name="name" required placeholder="Как вас называть">
+        <label class="f-label" for="regEmail">Email</label>
+        <input class="inp" id="regEmail" name="email" type="email" required placeholder="you@example.com">
+        <label class="f-label" for="regPass">Пароль</label>
+        <input class="inp" id="regPass" name="password" type="password" required minlength="6" placeholder="минимум 6 символов">
+        <div class="auth-error" id="regError"></div>
+        <button class="btn btn-wide" type="submit">Зарегистрироваться</button>
+        <p class="auth-note">Первый зарегистрировавшийся получает права администратора: сможет
+          редактировать и удалять любые материалы.</p>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const tabs = document.querySelectorAll('#authTabs .seg-btn');
+  const loginForm = document.getElementById('loginForm');
+  const regForm = document.getElementById('registerForm');
+  tabs.forEach(function (b) {
+    b.addEventListener('click', function () {
+      tabs.forEach(function (x) { x.classList.toggle('active', x === b); });
+      const isLogin = b.dataset.auth === 'login';
+      loginForm.hidden = !isLogin;
+      regForm.hidden = isLogin;
+    });
+  });
+  loginForm.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const err = document.getElementById('loginError');
+    err.textContent = '';
+    try {
+      await postJSON('/api/login', {
+        email: document.getElementById('loginEmail').value,
+        password: document.getElementById('loginPass').value
+      });
+      location.href = '/';
+    } catch (ex) { err.textContent = ex.message; }
+  });
+  regForm.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const err = document.getElementById('regError');
+    err.textContent = '';
+    try {
+      await postJSON('/api/register', {
+        name: document.getElementById('regName').value,
+        email: document.getElementById('regEmail').value,
+        password: document.getElementById('regPass').value
+      });
+      location.href = '/';
+    } catch (ex) { err.textContent = ex.message; }
+  });
+})();
+</script>
+{% endblock %}

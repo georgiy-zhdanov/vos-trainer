@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}{{ module.title }} — модуль — Решу ВсОШ.ИИ{% endblock %}
+
+{% block content %}
+<div class="crumbs">
+  <a href="/catalog">← Каталог заданий</a>
+  {% if can_editor %}
+  <span class="dot">·</span>
+  <button class="linklike danger" id="deleteModuleBtn" data-mid="{{ module.id }}">🗑 Удалить модуль</button>
+  {% endif %}
+</div>
+
+<div class="module-head card">
+  <div>
+    <h1>{{ module.title }}</h1>
+    {% if module.description %}<p class="page-sub">{{ module.description }}</p>{% endif %}
+    <div class="variant-meta">
+      <span>{{ total }} {{ plural(total, "задание", "задания", "заданий") }}</span>
+      <span>решено {{ done }} · верно {{ good }}</span>
+    </div>
+  </div>
+  <div class="module-head-actions">
+    <div class="progress-line wide">
+      <div class="bar"><div class="bar-fill" style="width: {{ (100 * good / total) | round if total else 0 }}%"></div></div>
+      <span class="bar-label">{{ good }} / {{ total }} верно</span>
+    </div>
+    <a class="btn" href="/trainer?module={{ module.id }}">▶ Тренировать модуль</a>
+  </div>
+</div>
+
+{% if tasks %}
+<div class="task-table-wrap card">
+  <table class="task-table">
+    <thead>
+      <tr>
+        <th class="tt-num">№</th>
+        <th>Задание</th>
+        <th class="tt-src">Источник</th>
+        <th class="tt-ans">Ответ</th>
+        <th class="tt-status">Статус</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in tasks %}
+      <tr>
+        <td class="tt-num"><span class="num-chip">{{ t.number if t.number else '·' }}</span></td>
+        <td class="tt-task"><a href="{{ t.url }}">{{ t.preview }}</a></td>
+        <td class="tt-src">
+          {% if t.variant_id %}<a href="/variants/{{ t.variant_id }}">{{ t.variant_title }}</a>
+          {% else %}<span class="muted">отдельное</span>{% endif %}
+        </td>
+        <td class="tt-ans">
+          {% if t.has_answer %}<span class="badge ok">есть</span>{% else %}<span class="badge warn">самопроверка</span>{% endif %}
+        </td>
+        <td class="tt-status">
+          {% if t.status == 'correct' %}<span class="st ok">✓</span>
+          {% elif t.status == 'wrong' %}<span class="st bad">✕</span>
+          {% else %}<span class="st none">—</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty-card">
+  <div class="empty-emoji">🧩</div>
+  <p>В модуле пока нет заданий. Создайте модуль заново или добавьте задания через
+     <span class="kbd-btn">📤 Добавить</span> → «Задание».</p>
+</div>
+{% endif %}
+{% endblock %}

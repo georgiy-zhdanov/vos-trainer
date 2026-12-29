@@ -1,0 +1,118 @@
+<div class="modal-backdrop" id="modalBackdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Добавить материал">
+    <div class="modal-head">
+      <div class="modal-title" id="modalTitle">Добавить материал</div>
+      <button class="modal-x" id="modalClose" type="button" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody">
+
+      <div id="uploadPane">
+        <div class="seg" id="uploadTabs" role="tablist">
+          <button type="button" class="seg-btn active" data-tab="folder">📁 Папка / ZIP</button>
+          <button type="button" class="seg-btn" data-tab="pdf">📄 PDF</button>
+          <button type="button" class="seg-btn" data-tab="module">🧩 Модуль</button>
+          <button type="button" class="seg-btn" data-tab="task">✏️ Задание</button>
+        </div>
+
+        <!-- Демовариант: папка / zip -->
+        <div class="tab-pane" data-pane="folder">
+          <div class="dropzone" id="dzFolder">
+            <div class="dz-emoji">📁</div>
+            <div class="dz-text">Перетащите сюда <b>папку демоварианта</b></div>
+            <div class="dz-sub">или выберите её на устройстве</div>
+            <div class="dz-actions">
+              <button type="button" class="btn" id="pickFolderBtn">Выбрать папку</button>
+              <button type="button" class="btn ghost" id="pickZipBtn">Выбрать .zip</button>
+            </div>
+            <input type="file" id="folderInput" webkitdirectory multiple hidden>
+            <input type="file" id="zipInput" accept=".zip" hidden>
+          </div>
+          <details class="hint-block">
+            <summary>Формат папки</summary>
+            <pre class="tree">вариант/
+├─ task-1.txt        ← задание 1
+├─ task-2.txt        ← задание 2
+├─ …
+├─ answers.json      ← {"task-1": "80", "task-2": "2"}
+├─ meta.json         ← (необязательно) название и описание
+└─ files/
+   └─ dataset.csv    ← вложения (картинки, данные…)</pre>
+            <p class="hint-p">В тексте задания ссылка на вложение: <code>{"file":"dataset.csv"}</code>.
+               Картинки показываются прямо в задании, остальные файлы — кнопкой скачивания.
+               Ответы можно не указывать — тогда вариант перейдёт в режим самопроверки.</p>
+            <p class="hint-p"><a href="/format" target="_blank">Подробная инструкция</a> ·
+               <a href="/example.zip">скачать пример папки</a></p>
+          </details>
+        </div>
+
+        <!-- PDF -->
+        <div class="tab-pane" data-pane="pdf" hidden>
+          <div class="dropzone" id="dzPdf">
+            <div class="dz-emoji">📄</div>
+            <div class="dz-text">Перетащите <b>PDF с вариантом</b></div>
+            <div class="dz-sub">текст автоматически разделится на задания — потом его можно поправить</div>
+            <div class="dz-actions">
+              <button type="button" class="btn" id="pickPdfBtn">Выбрать PDF</button>
+            </div>
+            <input type="file" id="pdfInput" accept=".pdf,application/pdf" hidden>
+          </div>
+          <details class="hint-block">
+            <summary>Как это работает</summary>
+            <p class="hint-p">Из PDF извлекается текстовый слой и делится на задания по заголовкам
+              вида «Задание 1», «Задача 1», «№ 1» или «1.». Ответы из PDF не извлекаются — их можно
+              вписать вручную на шаге проверки или оставить пустыми (самопроверка).</p>
+            <p class="hint-p">Сканы и фото без текстового слоя не разбираются — такой вариант
+              загрузите папкой с текстом.</p>
+          </details>
+        </div>
+
+        <!-- Модуль -->
+        <div class="tab-pane" data-pane="module" hidden>
+          <div class="form-row">
+            <label class="f-label" for="modTitle">Название модуля</label>
+            <input class="inp" id="modTitle" placeholder="Например: Метрики качества">
+          </div>
+          <div class="form-row">
+            <label class="f-label" for="modDesc">Описание <span class="muted">(необязательно)</span></label>
+            <textarea class="inp" id="modDesc" rows="2" placeholder="Чему посвящён модуль"></textarea>
+          </div>
+          <div class="form-row">
+            <label class="f-label">Задания модуля <span class="muted">— выберите из каталога</span></label>
+            <input class="inp inp-sm" id="modTaskSearch" placeholder="Поиск по заданиям…">
+            <div class="pick-list" id="modTaskList"><div class="pick-empty">Загружаю список заданий…</div></div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn" id="modCreateBtn">Создать модуль</button>
+          </div>
+        </div>
+
+        <!-- Отдельное задание -->
+        <div class="tab-pane" data-pane="task" hidden>
+          <div class="form-row">
+            <label class="f-label" for="taskText">Текст задания</label>
+            <textarea class="inp" id="taskText" rows="5"
+              placeholder='Условие задачи. Для вложения используйте ссылку {"file":"путь-к-файлу"} — например, {"file":"dataset.csv"}'></textarea>
+            <div class="ref-check" id="taskRefCheck"></div>
+          </div>
+          <div class="form-row">
+            <label class="f-label" for="taskFiles">Вложения <span class="muted">(необязательно)</span></label>
+            <input type="file" id="taskFiles" multiple>
+            <div class="files-picked" id="taskFilesPicked"></div>
+          </div>
+          <div class="form-row">
+            <label class="f-label" for="taskAnswer">Ответ <span class="muted">— оставьте пустым, если ответа нет (будет самопроверка)</span></label>
+            <input class="inp" id="taskAnswer" placeholder="Например: 42  (несколько вариантов: 42; 42% )">
+          </div>
+          <div class="form-row" id="taskModulesRow">
+            <label class="f-label">Добавить в модули <span class="muted">(необязательно)</span></label>
+            <div class="chips-check" id="taskModules"></div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn" id="taskCreateBtn">Добавить задание</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

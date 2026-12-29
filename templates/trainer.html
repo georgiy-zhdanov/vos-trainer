@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}Тренажёр — Решу ВсОШ.ИИ{% endblock %}
+
+{% block content %}
+{% if not trainer_module %}
+<div class="page-head">
+  <div>
+    <h1>Тренажёр</h1>
+    <p class="page-sub">Выберите тему — тренажёр будет выдавать задания по одному, в случайном порядке.
+      Сначала попадаются те, что вы ещё не решали. После ответа сразу видно проверку,
+      а задания без ответа можно проверить через ИИ-сервисы.</p>
+  </div>
+</div>
+
+<div class="grid-cards trainer-grid">
+  <div class="mod-card trainer-start-all">
+    <div class="mod-card-top">
+      <span class="mod-title">Все темы</span>
+      <span class="mod-count">{{ pool_n }} {{ plural(pool_n, "задание", "задания", "заданий") }}</span>
+    </div>
+    <p class="mod-desc">Смешанная тренировка по всем заданиям портала.</p>
+    <div class="mod-card-actions">
+      <a class="btn sm" href="/trainer?module=0">▶ Начать тренировку</a>
+    </div>
+  </div>
+  {% for m in modules %}
+  <div class="mod-card">
+    <div class="mod-card-top">
+      <a class="mod-title" href="/modules/{{ m.id }}">{{ m.title }}</a>
+      <span class="mod-count">{{ m.n_tasks }} {{ plural(m.n_tasks, "задание", "задания", "заданий") }}</span>
+    </div>
+    {% if m.description %}<p class="mod-desc">{{ m.description }}</p>{% endif %}
+    <div class="progress-line">
+      <div class="bar"><div class="bar-fill" style="width: {{ (100 * m.good / m.n_tasks) | round if m.n_tasks else 0 }}%"></div></div>
+      <span class="bar-label">{{ m.good }} / {{ m.n_tasks }} верно</span>
+    </div>
+    <div class="mod-card-actions">
+      <a class="btn sm" href="/trainer?module={{ m.id }}">▶ Тренироваться</a>
+      <a class="btn ghost sm" href="/modules/{{ m.id }}">Задания</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% if not modules %}
+<div class="empty-card small"><p>Модулей пока нет, но тренироваться можно уже сейчас — выберите «Все темы».</p></div>
+{% endif %}
+
+{% else %}
+<div class="crumbs"><a href="/trainer">← Тренажёр</a></div>
+
+<div class="trainer-head card">
+  <div>
+    <h1>{% if trainer_module %}Тренажёр · {{ trainer_module.title }}{% else %}Тренажёр · все темы{% endif %}</h1>
+    <div class="variant-meta"><span>в пуле {{ pool_n }} {{ plural(pool_n, "задание", "задания", "заданий") }}</span>
+      {% if trainer_module %}<a href="/modules/{{ trainer_module.id }}">страница модуля →</a>{% endif %}
+    </div>
+  </div>
+  <div class="trainer-stats">
+    <div class="ts-item"><b id="trSolved">0</b><span>решено</span></div>
+    <div class="ts-item"><b id="trCorrect">0</b><span>верно</span></div>
+    <div class="ts-item"><b id="trStreak">0</b><span>серия</span></div>
+  </div>
+</div>
+
+<div id="trainerRoot" class="trainer-root card"
+     data-module="{{ trainer_module.id if trainer_module else '' }}"
+     data-total="{{ pool_n }}">
+  <div class="trainer-loading">Загружаю задание…</div>
+</div>
+{% endif %}
+{% endblock %}

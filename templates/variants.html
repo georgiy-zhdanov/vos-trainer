@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Решу варианты — Решу ВсОШ.ИИ{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Решу варианты</h1>
+    <p class="page-sub">Демоварианты олимпиады: решайте задания по одному, ответы проверяются сразу.
+      Если ответов в варианте нет — портал предложит проверить себя через ИИ-сервисы.</p>
+  </div>
+  <button class="btn ghost small-upload" id="openUploadVariants" title="Загрузить демовариант">📤 Добавить вариант</button>
+</div>
+
+{% if variants %}
+<div class="variant-list">
+  {% for v in variants %}
+  <div class="variant-card">
+    <div class="vc-main">
+      <div class="vc-title-row">
+        <a class="vc-title" href="/variants/{{ v.id }}">{{ v.title }}</a>
+        {% if v.has_answers %}
+          <span class="badge ok">автопроверка</span>
+        {% else %}
+          <span class="badge warn">без ответов · самопроверка</span>
+        {% endif %}
+        <span class="badge">{{ source_labels.get(v.source, v.source) }}</span>
+      </div>
+      {% if v.description %}<p class="vc-desc">{{ v.description }}</p>{% endif %}
+      <div class="vc-meta">
+        <span>{{ v.n_tasks }} {{ plural(v.n_tasks, "задание", "задания", "заданий") }}</span>
+        <span>добавил(а): {{ v.author or 'редакция портала' }}</span>
+        <span>{{ fmt_date(v.created_at) }}</span>
+      </div>
+    </div>
+    <div class="vc-side">
+      <div class="vc-progress">
+        <div class="bar"><div class="bar-fill" style="width: {{ ((100 * v.good / v.n_tasks) | round) if v.n_tasks else 0 }}%"></div></div>
+        <div class="vc-progress-label">
+          {% if v.solved %}решено {{ v.solved }} из {{ v.n_tasks }} · верно {{ v.good }}{% else %}ещё не решался{% endif %}
+        </div>
+      </div>
+      <a class="btn" href="/variants/{{ v.id }}">{{ 'Продолжить' if v.solved else 'Решать' }} →</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-card">
+  <div class="empty-emoji">🗂</div>
+  <p>Вариантов пока нет. Загрузите демовариант папкой (<code>task-1.txt</code>, <code>answers.json</code>, <code>files/</code>),
+     ZIP-архивом или PDF — кнопкой <span class="kbd-btn">📤</span> вверху страницы.</p>
+  <p><a href="/format">Как подготовить папку →</a> · <a href="/example.zip">Скачать пример</a></p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('openUploadVariants').addEventListener('click', function () { openUploadModal('folder'); });
+</script>
+{% endblock %}

@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Моя статистика — Решу ВсОШ.ИИ{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Моя статистика</h1>
+    <p class="page-sub">Прогресс по модулям и вариантам. Самооценка после проверки через ИИ-сервисы
+      тоже учитывается — с пометкой «самопроверка».</p>
+  </div>
+</div>
+
+<div class="stat-tiles">
+  <div class="stat-tile"><b>{{ total }}</b><span>проверок</span></div>
+  <div class="stat-tile"><b>{{ correct }}</b><span>верных ответов</span></div>
+  <div class="stat-tile"><b>{{ acc }}%</b><span>точность</span></div>
+  <div class="stat-tile"><b>{{ solved_tasks }}</b><span>заданий решено верно</span></div>
+  <div class="stat-tile"><b>{{ touched }}</b><span>заданий затронуто</span></div>
+</div>
+
+<div class="stats-grid">
+  <div class="card stats-card">
+    <h2>По модулям</h2>
+    {% if mod_rows %}
+    <table class="task-table compact">
+      <thead><tr><th>Модуль</th><th class="tt-ans">Пройдено</th><th class="tt-ans">Верно</th><th>Прогресс</th></tr></thead>
+      <tbody>
+        {% for m in mod_rows %}
+        <tr>
+          <td><a href="/modules/{{ m.id }}">{{ m.title }}</a></td>
+          <td class="tt-ans">{{ m.done }} / {{ m.total }}</td>
+          <td class="tt-ans">{{ m.good }} / {{ m.total }}</td>
+          <td>
+            <div class="progress-line">
+              <div class="bar"><div class="bar-fill" style="width: {{ m.pct }}%"></div></div>
+              <span class="bar-label">{{ m.pct }}%</span>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="muted">Модулей пока нет.</p>{% endif %}
+  </div>
+
+  <div class="card stats-card">
+    <h2>По вариантам</h2>
+    {% if var_rows %}
+    <table class="task-table compact">
+      <thead><tr><th>Вариант</th><th class="tt-ans">Пройдено</th><th class="tt-ans">Верно</th><th>Прогресс</th></tr></thead>
+      <tbody>
+        {% for v in var_rows %}
+        <tr>
+          <td><a href="/variants/{{ v.id }}">{{ v.title }}</a></td>
+          <td class="tt-ans">{{ v.done }} / {{ v.total }}</td>
+          <td class="tt-ans">{{ v.good }} / {{ v.total }}</td>
+          <td>
+            <div class="progress-line">
+              <div class="bar"><div class="bar-fill" style="width: {{ v.pct }}%"></div></div>
+              <span class="bar-label">{{ v.pct }}%</span>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="muted">Вариантов пока нет.</p>{% endif %}
+  </div>
+</div>
+
+<div class="card stats-card">
+  <h2>Последние попытки</h2>
+  {% if recent %}
+  <table class="task-table compact">
+    <thead><tr><th>Задание</th><th>Мой ответ</th><th class="tt-ans">Результат</th><th class="tt-ans">Дата</th></tr></thead>
+    <tbody>
+      {% for a in recent %}
+      <tr>
+        <td>
+          <a href="{{ ('/variants/' ~ a.tvid ~ '?task=' ~ a.tnumber) if a.tvid else '/task/' ~ a.task_id }}">
+            {{ preview_text(a.ttext, 70) }}</a>
+          {% if a.tvid %}<span class="muted">· {{ a.vtitle }}</span>{% endif %}
+        </td>
+        <td>{{ a.answer if a.answer else '—' }}</td>
+        <td class="tt-ans">
+          {% if a.is_correct %}<span class="st ok">✓ верно</span>{% else %}<span class="st bad">✕ неверно</span>{% endif %}
+          {% if a.self_checked %}<span class="badge sm-badge">самопроверка</span>{% endif %}
+        </td>
+        <td class="tt-ans muted">{{ fmt_date(a.created_at) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">Пока нет ни одной попытки — начните с любого варианта или тренажёра.</p>
+  {% endif %}
+</div>
+{% endblock %}

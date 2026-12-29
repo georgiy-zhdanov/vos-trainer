@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% block title %}Главная — Решу ВсОШ.ИИ{% endblock %}
+
+{% block content %}
+<section class="hero-card">
+  <div class="hero-main">
+    <h1>Добро пожаловать на портал <span class="logo-inline">РЕШУ<span class="logo-vsosh">ВсОШ</span><span class="logo-ai">.ИИ</span></span></h1>
+    <p>Всё для подготовки к Всероссийской олимпиаде по искусственному интеллекту:
+       решайте демоварианты, тренируйтесь по темам и следите за прогрессом.
+       Свои варианты и задания можно добавлять кнопкой <span class="kbd-btn">📤 Добавить</span> вверху страницы.</p>
+    <div class="hero-actions">
+      <a class="btn" href="/variants">Решать варианты</a>
+      <a class="btn ghost" href="/trainer">Открыть тренажёр</a>
+      <a class="btn ghost" href="/catalog">Каталог заданий</a>
+    </div>
+  </div>
+  <div class="hero-stats">
+    <div class="hs-item"><b>{{ counts.variants }}</b><span>{{ plural(counts.variants, "вариант", "варианта", "вариантов") }}</span></div>
+    <div class="hs-item"><b>{{ counts.tasks }}</b><span>{{ plural(counts.tasks, "задание", "задания", "заданий") }}</span></div>
+    <div class="hs-item"><b>{{ counts.modules }}</b><span>{{ plural(counts.modules, "модуль", "модуля", "модулей") }}</span></div>
+    <div class="hs-item"><b>{{ my.solved }}</b><span>решено вами</span></div>
+  </div>
+</section>
+
+<div class="home-grid">
+  <div class="home-col">
+    <div class="section-head">
+      <h2>Модули · каталог заданий</h2>
+      <a class="more-link" href="/catalog">весь каталог →</a>
+    </div>
+    {% if mod_stats %}
+    <div class="grid-cards">
+      {% for m in mod_stats %}
+      <div class="mod-card">
+        <div class="mod-card-top">
+          <a class="mod-title" href="/modules/{{ m.id }}">{{ m.title }}</a>
+          <span class="mod-count">{{ m.n_tasks }} {{ plural(m.n_tasks, "задание", "задания", "заданий") }}</span>
+        </div>
+        {% if m.description %}<p class="mod-desc">{{ m.description }}</p>{% endif %}
+        <div class="progress-line">
+          <div class="bar"><div class="bar-fill" style="width: {{ (100 * m.good / m.n_tasks) | round if m.n_tasks else 0 }}%"></div></div>
+          <span class="bar-label">{{ m.good }} / {{ m.n_tasks }} верно</span>
+        </div>
+        <div class="mod-card-actions">
+          <a class="btn sm" href="/trainer?module={{ m.id }}">▶ Тренироваться</a>
+          <a class="btn ghost sm" href="/modules/{{ m.id }}">Задания</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-card">
+      <div class="empty-emoji">🧩</div>
+      <p>Модулей пока нет. Создайте первый — кнопка <span class="kbd-btn">📤 Добавить</span> → «Модуль».</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="home-col home-col-side">
+    <div class="section-head">
+      <h2>Решу варианты</h2>
+      <a class="more-link" href="/variants">все варианты →</a>
+    </div>
+    {% if latest_variants %}
+    <div class="side-list">
+      {% for v in latest_variants %}
+      <a class="side-item" href="/variants/{{ v.id }}">
+        <div class="si-main">
+          <div class="si-title">{{ v.title }}</div>
+          <div class="si-meta">{{ v.n_tasks }} {{ plural(v.n_tasks, "задание", "задания", "заданий") }} ·
+            {% if v.has_answers %}автопроверка{% else %}самопроверка{% endif %} · {{ fmt_date(v.created_at) }}</div>
+        </div>
+        <span class="si-arrow">→</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-card small">
+      <p>Вариантов ещё нет. Загрузите демовариант папкой или PDF — кнопка <span class="kbd-btn">📤</span> вверху.</p>
+    </div>
+    {% endif %}
+
+    <div class="section-head">
+      <h2>Последние попытки</h2>
+      <a class="more-link" href="/stats">вся статистика →</a>
+    </div>
+    {% if recent %}
+    <div class="recent-list">
+      {% for a in recent %}
+      <a class="recent-item" href="{{ ('/variants/' ~ a.tvid ~ '?task=' ~ a.tnumber) if a.tvid else '/task/' ~ a.task_id }}">
+        <span class="ri-icon {{ 'ok' if a.is_correct else 'bad' }}">{{ '✓' if a.is_correct else '✕' }}</span>
+        <span class="ri-text">{{ preview_text(a.ttext, 60) }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-card small"><p>Пока нет решённых заданий. Начните с любого варианта — прогресс появится здесь.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% block title %}Каталог заданий — Решу ВсОШ.ИИ{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Каталог заданий</h1>
+    <p class="page-sub">Все задания портала, сгруппированные по тематическим модулям.
+      Открывайте модуль, тренируйтесь или переходите к конкретному заданию.</p>
+  </div>
+  <button class="btn ghost small-upload" id="openUploadCatalog" title="Добавить модуль или задание">📤 Добавить</button>
+</div>
+
+{% if not module_filter and not q %}
+<div class="section-head"><h2>Модули</h2></div>
+{% if modules %}
+<div class="grid-cards">
+  {% for m in modules %}
+  <div class="mod-card">
+    <div class="mod-card-top">
+      <a class="mod-title" href="/modules/{{ m.id }}">{{ m.title }}</a>
+      <span class="mod-count">{{ m.n_tasks }} {{ plural(m.n_tasks, "задание", "задания", "заданий") }}</span>
+    </div>
+    {% if m.description %}<p class="mod-desc">{{ m.description }}</p>{% endif %}
+    <div class="progress-line">
+      <div class="bar"><div class="bar-fill" style="width: {{ (100 * m.good / m.n_tasks) | round if m.n_tasks else 0 }}%"></div></div>
+      <span class="bar-label">{{ m.good }} / {{ m.n_tasks }} верно</span>
+    </div>
+    <div class="mod-card-actions">
+      <a class="btn sm" href="/trainer?module={{ m.id }}">▶ Тренироваться</a>
+      <a class="btn ghost sm" href="/modules/{{ m.id }}">Задания</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-card small">
+  <p>Модулей пока нет — добавить можно кнопкой <span class="kbd-btn">📤</span> вверху («Модуль»).</p>
+</div>
+{% endif %}
+{% endif %}
+
+<div class="section-head">
+  <h2>{% if module_filter %}Задания модуля{% elif q %}Результаты поиска{% else %}Все задания{% endif %}</h2>
+  <form class="search-form" method="get" action="/catalog">
+    {% if module_filter %}<input type="hidden" name="module" value="{{ module_filter }}">{% endif %}
+    <input class="inp inp-sm" type="text" name="q" value="{{ q }}" placeholder="Поиск по заданиям…">
+    <button class="btn ghost sm" type="submit">Найти</button>
+  </form>
+</div>
+
+{% if (module_filter or q) %}
+<div class="filter-note">
+  {% if module_filter %}
+    {% for m in modules %}{% if m.id == module_filter %}
+      Модуль: <b>{{ m.title }}</b>
+    {% endif %}{% endfor %}
+    <a href="/catalog" class="filter-clear">сбросить</a>
+  {% endif %}
+  {% if q %}Поиск: «{{ q }}» · <a href="/catalog" class="filter-clear">сбросить</a>{% endif %}
+</div>
+{% endif %}
+
+{% if tasks %}
+<div class="task-table-wrap card">
+  <table class="task-table">
+    <thead>
+      <tr>
+        <th class="tt-num">№</th>
+        <th>Задание</th>
+        <th class="tt-mod">Модули</th>
+        <th class="tt-src">Источник</th>
+        <th class="tt-ans">Ответ</th>
+        <th class="tt-status">Статус</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in tasks %}
+      <tr>
+        <td class="tt-num"><span class="num-chip">{{ t.number if t.number else '·' }}</span></td>
+        <td class="tt-task"><a href="{{ t.url }}">{{ t.preview }}</a></td>
+        <td class="tt-mod">
+          {% for m in t.modules %}<a class="chip" href="/catalog?module={{ m.id }}">{{ m.title }}</a>{% endfor %}
+        </td>
+        <td class="tt-src">
+          {% if t.variant_id %}<a href="/variants/{{ t.variant_id }}">{{ t.variant_title }}</a>
+          {% else %}<span class="muted">отдельное</span>{% endif %}
+        </td>
+        <td class="tt-ans">
+          {% if t.has_answer %}<span class="badge ok">есть</span>{% else %}<span class="badge warn">самопроверка</span>{% endif %}
+        </td>
+        <td class="tt-status">
+          {% if t.status == 'correct' %}<span class="st ok">✓</span>
+          {% elif t.status == 'wrong' %}<span class="st bad">✕</span>
+          {% else %}<span class="st none">—</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty-card">
+  <div class="empty-emoji">🔍</div>
+  <p>{% if q or module_filter %}По этому запросу заданий не нашлось.{% else %}Заданий пока нет — добавьте первое кнопкой <span class="kbd-btn">📤</span> вверху.{% endif %}</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('openUploadCatalog').addEventListener('click', function () { openUploadModal('module'); });
+</script>
+{% endblock %}

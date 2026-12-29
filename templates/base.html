@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Решу ВсОШ.ИИ — подготовка к ВсОШ по искусственному интеллекту{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%232b5bb8'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='Arial'%3EИИ%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% if user %}
+<header class="topbar">
+  <div class="container topbar-in">
+    <a class="logo" href="/" title="На главную">РЕШУ<span class="logo-vsosh">ВсОШ</span><span class="logo-ai">.ИИ</span></a>
+    <nav class="topnav">
+      <a href="/catalog" class="{{ 'active' if active == 'catalog' }}">Каталог заданий</a>
+      <a href="/variants" class="{{ 'active' if active == 'variants' }}">Решу варианты</a>
+      <a href="/trainer" class="{{ 'active' if active == 'trainer' }}">Тренажёр</a>
+      <a href="/stats" class="{{ 'active' if active == 'stats' }}">Моя статистика</a>
+      <a href="/format" class="{{ 'active' if active == 'format' }}">Формат загрузки</a>
+    </nav>
+    <div class="topbar-right">
+      <button class="upload-btn" id="openUpload" title="Добавить демовариант, модуль или задание">📤<span>Добавить</span></button>
+      <div class="usermenu">
+        <span class="uname" title="{{ user.email }}">{{ user.name }}{% if user.is_admin %} <span class="admin-badge">админ</span>{% endif %}</span>
+        <a class="exit-link" href="/logout">выйти</a>
+      </div>
+    </div>
+  </div>
+</header>
+{% endif %}
+
+<main class="container main {% block mainclass %}{% endblock %}">
+  {% block content %}{% endblock %}
+</main>
+
+{% if user %}
+{% include '_upload_modal.html' %}
+{% endif %}
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+  window.APP_USER = {{ ({'id': user.id, 'name': user.name, 'is_admin': user.is_admin == 1} | tojson) if user else 'null' }};
+  window.APP_MODULES = {{ APP_MODULES | tojson }};
+</script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

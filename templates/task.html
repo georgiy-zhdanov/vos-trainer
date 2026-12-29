@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Задание — Решу ВсОШ.ИИ{% endblock %}
+
+{% block content %}
+<div class="crumbs">
+  <a href="/catalog">← Каталог заданий</a>
+  {% if can_editor %}
+  <span class="dot">·</span>
+  <button class="linklike danger" id="deleteTaskBtn" data-tid="{{ task.id }}">🗑 Удалить задание</button>
+  {% endif %}
+</div>
+
+<div class="task-view card standalone-task">
+  <div class="task-topline">
+    <span class="task-label">Отдельное задание</span>
+    <span class="muted">{{ fmt_date(task.created_at) }}</span>
+  </div>
+
+  <div class="task-text">{{ html | safe }}</div>
+
+  {% if modules %}
+  <div class="task-modules">
+    {% for m in modules %}<a class="chip" href="/modules/{{ m.id }}">{{ m.title }}</a>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if last_attempt %}
+  <div class="last-attempt {{ 'ok' if last_attempt.is_correct else 'bad' }}">
+    {% if last_attempt.answer %}Ваш прошлый ответ: «{{ last_attempt.answer }}» — {% else %}Прошлая попытка — {% endif %}
+    {% if last_attempt.is_correct %}✅ верно{% else %}❌ неверно{% endif %}
+    {% if last_attempt.self_checked %}<span class="muted">(самопроверка)</span>{% endif %}
+  </div>
+  {% endif %}
+
+  {% if task.answer and task.answer.strip() %}
+  <div class="answer-zone" data-task="{{ task.id }}" data-has-answer="1">
+    <div class="answer-row">
+      <input class="inp answer-input" type="text" placeholder="Введите ответ…" autocomplete="off"
+             value="{{ last_attempt.answer if last_attempt and last_attempt.answer else '' }}">
+      <button class="btn check-btn" type="button">Проверить ответ</button>
+    </div>
+    <div class="feedback"></div>
+    <div class="answer-actions">
+      <button class="linklike reveal-btn" type="button">Не знаю — показать ответ</button>
+    </div>
+  </div>
+  {% else %}
+  <div class="selfcheck" data-task-id="{{ task.id }}"
+       data-task-text="{{ strip_file_tokens(task.text) }}"
+       data-last-answer="{{ last_attempt.answer if last_attempt and last_attempt.self_checked and last_attempt.answer else '' }}"
+       data-existing="{% if last_attempt and last_attempt.self_checked %}{{ 1 if last_attempt.is_correct else -1 }}{% endif %}"></div>
+  {% endif %}
+</div>
+
+{% if similar %}
+<div class="section-head"><h2>Похожие задания из модулей</h2></div>
+<div class="similar-list">
+  {% for s in similar %}
+  <a class="similar-item" href="/task/{{ s.id }}">{{ preview_text(s.text, 110) }}</a>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

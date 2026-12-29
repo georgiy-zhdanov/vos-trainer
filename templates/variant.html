@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+{% block title %}{{ variant.title }} — Решу ВсОШ.ИИ{% endblock %}
+
+{% block content %}
+<div class="crumbs">
+  <a href="/variants">← Все варианты</a>
+  {% if can_editor %}
+  <span class="dot">·</span>
+  <button class="linklike" id="editVariantBtn" data-vid="{{ variant.id }}">✏️ Редактировать</button>
+  <button class="linklike danger" id="deleteVariantBtn" data-vid="{{ variant.id }}">🗑 Удалить</button>
+  {% endif %}
+</div>
+
+<div class="variant-head card">
+  <div class="variant-head-main">
+    <h1>{{ variant.title }}</h1>
+    {% if variant.description %}<p class="variant-desc">{{ variant.description }}</p>{% endif %}
+    <div class="variant-meta">
+      <span class="badge">{{ source_labels.get(variant.source, variant.source) }}</span>
+      <span>{{ tasks|length }} {{ plural(tasks|length, "задание", "задания", "заданий") }}</span>
+      {% if variant.has_answers %}<span class="badge ok">автопроверка</span>
+      {% else %}<span class="badge warn">без ответов · самопроверка</span>{% endif %}
+      {% if pdf_file %}<a class="file-chip" href="/f/{{ pdf_file.id }}" target="_blank"><span>📄</span>{{ pdf_file.name }}</a>{% endif %}
+      <span class="muted">добавил(а): {{ author or 'редакция портала' }} · {{ fmt_date(variant.created_at) }}</span>
+    </div>
+  </div>
+  <div class="variant-progress">
+    <div class="vp-nums">
+      <span id="vpSolved">{{ solved_n }}</span> / {{ tasks|length }} решено ·
+      верно <span id="vpCorrect">{{ correct_n }}</span>
+    </div>
+    <div class="bar"><div class="bar-fill" id="vpBar" style="width: {{ (100 * correct_n / tasks|length) | round }}%"></div></div>
+    <button class="linklike muted" id="resetProgressBtn" data-vid="{{ variant.id }}" title="Очистить мои ответы по этому варианту">сбросить прогресс</button>
+  </div>
+</div>
+
+{% if not variant.has_answers %}
+<div class="notice warn">
+  <b>В этом варианте нет ответов.</b> Автоматическая проверка недоступна: решите задание,
+  впишите ответ в блок «Проверка через сторонние ИИ-сервисы» под условием и откройте любой
+  сервис (GigaChat, Яндекс Нейро, ChatGPT, DeepSeek, Claude, Gemini) — условие скопируется
+  автоматически. Затем отметьте результат: засчитать или нет.
+</div>
+{% endif %}
+
+<div class="variant-layout">
+  <aside class="task-nav card" aria-label="Навигация по заданиям">
+    <div class="task-nav-grid">
+      {% for t in tasks %}
+      <a class="tn {{ statuses.get(t.number, '') }} {{ 'current' if loop.index0 == cur_idx }}"
+         data-num="{{ t.number }}" href="/variants/{{ variant.id }}?task={{ t.number }}">{{ t.number }}</a>
+      {% endfor %}
+    </div>
+    <div class="task-nav-legend">
+      <span><i class="lg ok"></i>верно</span>
+      <span><i class="lg bad"></i>неверно</span>
+      <span><i class="lg"></i>не решено</span>
+    </div>
+  </aside>
+
+  <section class="task-view card">
+    <div class="task-topline">
+      <span class="task-label">Задание {{ cur.number }}</span>
+      <span class="muted">из {{ tasks|length }}</span>
+    </div>
+
+    <div class="task-text">{{ cur.html | safe }}</div>
+
+    {% if last_attempt %}
+    <div class="last-attempt {{ 'ok' if last_attempt.is_correct else 'bad' }}">
+      {% if last_attempt.answer %}
+        Ваш прошлый ответ: «{{ last_attempt.answer }}» —
+      {% else %}
+        Прошлая попытка —
+      {% endif %}
+      {% if last_attempt.is_correct %}
+        ✅ верно{% if last_attempt.self_checked %} <span class="muted">(самопроверка)</span>{% endif %}
+      {% else %}
+        ❌ неверно{% if last_attempt.self_checked %} <span class="muted">(самопроверка)</span>{% endif %}
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if cur.has_answer %}
+    <div class="answer-zone" data-task="{{ cur.id }}" data-num="{{ cur.number }}" data-has-answer="1">
+      <div class="answer-row">
+        <input class="inp answer-input" type="text" placeholder="Введите ответ…" autocomplete="off"
+               value="{{ last_attempt.answer if last_attempt and last_attempt.answer else '' }}">
+        <button class="btn check-btn" type="button">Проверить ответ</button>
+      </div>
+      <div class="feedback"></div>
+      <div class="answer-actions">
+        <button class="linklike reveal-btn" type="button">Не знаю — показать ответ</button>
+      </div>
+    </div>
+    {% else %}
+    <div class="selfcheck" data-task-id="{{ cur.id }}" data-task-num="{{ cur.number }}"
+         data-task-text="{{ strip_file_tokens(cur.text) }}"
+         data-last-answer="{{ last_attempt.answer if last_attempt and last_attempt.self_checked and last_attempt.answer else '' }}"
+         data-existing="{% if last_attempt and last_attempt.self_checked %}{{ 1 if last_attempt.is_correct else -1 }}{% endif %}"></div>
+    {% endif %}
+
+    <div class="task-footer">
+      <div class="task-footer-nav">
+        {% if prev_t %}
+        <a class="btn ghost" href="/variants/{{ variant.id }}?task={{ prev_t.number }}">← Задание {{ prev_t.number }}</a>
+        {% endif %}
+        {% if next_t %}
+        <a class="btn" href="/variants/{{ variant.id }}?task={{ next_t.number }}">Задание {{ next_t.number }} →</a>
+        {% else %}
+        <a class="btn" href="/variants">К списку вариантов</a>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.VARIANT_CTX = { id: {{ variant.id }}, curNum: {{ cur.number }}, total: {{ tasks|length }} };
+</script>
+{% endblock %}
